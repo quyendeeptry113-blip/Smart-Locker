@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Locker App</title>
+  <style>
+    :root {
+      --primary: #ff7043;
+      --secondary: #ffa726;
+      --background: #fffaf5;
+      --text-dark: #3e2723;
+      --text-light: #6d4c41;
+      --card-bg: #ffffff;
+    }
+    body {
+      margin: 0;
+      font-family: "Inter", sans-serif;
+      background: var(--background);
+      color: var(--text-dark);
+      overflow-x: hidden;
+    }
+    h2, h3 { margin: 0.5rem 0; }
+    p { margin: 0.25rem 0; color: var(--text-light); }
+
+    .btn {
+      display: inline-block;
+      padding: 0.4rem 0.8rem;
+      margin-top: 0.5rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+
+    .container {
+      max-width: 420px;
+      margin: auto;
+      padding: 1rem;
+    }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      background: var(--card-bg);
+      border-bottom: 1px solid #eee;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav span { font-weight: bold; color: var(--primary); }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 1rem;
+      margin: 1rem 0;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    /* Cart */
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0.75rem 0;
+    }
+    .cart-controls button {
+      padding: 0.3rem 0.6rem;
+      border: none;
+      border-radius: 6px;
+      background: var(--primary);
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .cart-controls span {
+      display: inline-block;
+      min-width: 20px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    /* Payment */
+    .payment-option {
+      display: flex;
+      justify-content: space-between;
+      padding: 1rem;
+      margin: 0.5rem 0;
+      border: 2px solid #eee;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .payment-option.active {
+      border-color: var(--primary);
+      background: #fff3e0;
+    }
+
+    /* Locker */
+    .status {
+      padding: 1rem;
+      border-radius: 12px;
+      margin: 1rem 0;
+      font-weight: bold;
+      text-align: center;
+    }
+    .status.ok { background: #e8f5e9; color: green; }
+    .status.full { background: #ffebee; color: red; }
+
+    /* Animation giữa các màn hình */
+    .screen {
+      position: fixed;
+      top: 0; left: 100%;
+      width: 100%;
+      height: 100%;
+      background: var(--background);
+      overflow-y: auto;
+      transition: left 0.4s ease;
+    }
+    .screen.active { left: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- 🏠 Home -->
+  <div class="screen active" id="home">
+    <div class="container">
+      <div class="nav">
+        <span>🍊 Smart Locker</span>
+        <a href="#" onclick="goTo('cart')">🛒 (<span id="cartCount">0</span>)</a>
+      </div>
+
+      <h2>Sản phẩm hôm nay</h2>
+      <div class="card">
+        <h3>🥬 Rau xanh tươi</h3>
+        <p>35.000đ / kg</p>
+        <button class="btn add-to-cart" data-name="Rau xanh tươi" data-price="35000">+ Thêm</button>
+      </div>
+
+      <div class="card">
+        <h3>🍖 Thịt tươi ngon</h3>
+        <p>120.000đ / kg</p>
+        <button class="btn add-to-cart" data-name="Thịt tươi ngon" data-price="120000">+ Thêm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🛒 Cart -->
+  <div class="screen" id="cart">
+    <div class="container">
+      <div class="nav">
+        <a href="#" onclick="goTo('home')">⬅️</a>
+        <span>🛒 Giỏ hàng</span>
+        <span id="cartSummary">0 món</span>
+      </div>
+
+      <div id="cartItems"></div>
+
+      <div class="card">
+        <h3>Tổng: <span id="cartTotal">0</span> đ</h3>
+        <button class="btn" onclick="goTo('payment')">Thanh toán</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 💳 Payment -->
+  <div class="screen" id="payment">
+    <div class="container">
+      <div class="nav">
+        <a href="#" onclick="goTo('cart')">⬅️</a>
+        <span>💳 Thanh toán</span>
+      </div>
+
+      <h3>Phương thức</h3>
+      <div class="payment-option active" onclick="selectPayment(this)">📱 Momo</div>
+      <div class="payment-option" onclick="selectPayment(this)">💸 ZaloPay</div>
+      <div class="payment-option" onclick="selectPayment(this)">💳 Thẻ ngân hàng</div>
+
+      <button class="btn" onclick="confirmPayment()">Xác nhận</button>
+    </div>
+  </div>
+
+  <!-- 📦 Locker -->
+  <div class="screen" id="locker">
+    <div class="container">
+      <div class="nav">
+        <a href="#" onclick="goTo('home')">⬅️</a>
+        <span>📦 Tủ lạnh</span>
+      </div>
+
+      <div id="lockerStatus" class="status ok">✅ Tủ còn trống</div>
+      <div class="card">
+        <h3>Danh sách thực phẩm</h3>
+        <ul id="lockerList">
+          <li>Chưa có sản phẩm</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Quản lý màn hình
+  function goTo(screenId) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(screenId).classList.add("active");
+  }
+
+  // Giỏ hàng
+  let cart = {};
+  function updateCartUI() {
+    const cartItemsDiv = document.getElementById("cartItems");
+    cartItemsDiv.innerHTML = "";
+    let total = 0, count = 0;
+    for (let key in cart) {
+      const item = cart[key];
+      total += item.price * item.qty;
+      count += item.qty;
+      cartItemsDiv.innerHTML += `
+        <div class="card cart-item">
+          <span>${item.name}</span>
+          <div class="cart-controls">
+            <button onclick="changeQty('${key}', -1)">-</button>
+            <span>${item.qty}</span>
+            <button onclick="changeQty('${key}', 1)">+</button>
+          </div>
+          <span>${(item.price*item.qty).toLocaleString()}đ</span>
+        </div>`;
+    }
+    document.getElementById("cartTotal").innerText = total.toLocaleString();
+    document.getElementById("cartCount").innerText = count;
+    document.getElementById("cartSummary").innerText = `${count} món`;
+  }
+  function changeQty(key, delta) {
+    if (!cart[key]) return;
+    cart[key].qty += delta;
+    if (cart[key].qty <= 0) delete cart[key];
+    updateCartUI();
+  }
+  document.querySelectorAll(".add-to-cart").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const name = btn.dataset.name;
+      const price = parseInt(btn.dataset.price);
+      if (!cart[name]) cart[name] = { name, price, qty: 0 };
+      cart[name].qty++;
+      updateCartUI();
+    });
+  });
+
+  // Thanh toán
+  let selectedPayment = "Momo";
+  function selectPayment(el) {
+    document.querySelectorAll(".payment-option").forEach(opt => opt.classList.remove("active"));
+    el.classList.add("active");
+    selectedPayment = el.innerText;
+  }
+
+  function confirmPayment() {
+    // Cập nhật locker
+    const lockerList = document.getElementById("lockerList");
+    lockerList.innerHTML = "";
+    for (let key in cart) {
+      const item = cart[key];
+      lockerList.innerHTML += `<li>${item.name} - SL: ${item.qty}</li>`;
+    }
+    document.getElementById("lockerStatus").innerText = "📦 Đã lưu sản phẩm vào tủ bằng " + selectedPayment;
+    document.getElementById("lockerStatus").className = "status full";
+    // Reset giỏ hàng
+    cart = {};
+    updateCartUI();
+    goTo("locker");
+  }
+</script>
+</body>
+</html>
